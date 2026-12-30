@@ -92,26 +92,35 @@ def stamp(img,s,cy,age,col,scale,cx):
     for dx,dy in ((-1,0),(1,0),(0,-1),(0,1),(2,2),(1,1)): img.paste(INK,(x+dx,y+dy),m)
     img.paste(col,(x,y),m)
 
+# ---------- minutage sur la voix ----------
+import json,re,unicodedata
+META=json.load(open('meta.json'))
+norm=lambda x:re.sub('[^a-z0-9]','',unicodedata.normalize('NFD',x.lower()).encode('ascii','ignore').decode())
+def V(p,word):
+    m=next(m for m in META if m['id']==p)
+    return next(w['t'] for w in m['words'] if norm(w['w']).startswith(norm(word)))-m['a']
+def DUR(p):
+    m=next(m for m in META if m['id']==p); return m['b']-m['a']
 # ---------- plans ----------
 def p1(img,t,a):
     sky(img,SKY_W,128); d=ImageDraw.Draw(img); stars(d,t,a*2); sphere(img,290,108,20,WOOD_NEW); d=ImageDraw.Draw(img)
     d.polygon([(-20,130),(60,92),(130,112),(190,130)],fill=(48,22,56)); temple(d,66,94,(30,14,42))
     city(d,130,a*3,(22,10,34),(250,190,100)); sea(d,t,130,(96,44,70),(16,12,40),(246,170,100),sun=290)
-    ship(img,t,-70+ease(a/5.5)*250,166,.62,0)
-    text(img,"ATHÈNES GARDE UN BATEAU.",24,a-.6); text(img,"CELUI DU HÉROS THÉSÉE.",46,a-2.8,ICE)
+    ship(img,t,-70+ease(a/DUR('p1'))*250,166,.62,0)
+    text(img,"ATHÈNES GARDE UN BATEAU.",24,a-V('p1','athenes')); text(img,"CELUI DU HÉROS THÉSÉE.",46,a-V('p1','celui'),ICE)
 def p2(img,t,a):
     sky(img,SKY_W,120); d=ImageDraw.Draw(img); city(d,124,20+a*4,(40,18,50),(250,190,100)); sea(d,t,122,(86,42,68),(14,12,38),(236,156,96))
-    new=clamp((a-1.2)/6.3); ship(img,t,192,135,1.3,new)
+    new=clamp((a-V('p2','remplace'))/(DUR('p2')-V('p2','remplace')-.6)); ship(img,t,192,135,1.3,new)
     d=ImageDraw.Draw(img); d.rectangle([112,200,272,205],fill=INK,outline=WHITE); d.rectangle([114,202,114+156*new,203],fill=(246,204,118))
-    text(img,"UNE PLANCHE POURRIT ? ON LA CHANGE",16,a-.2); text(img,f"PLANCHES NEUVES : {int(new*100)} %",190,a-1.2,(246,204,118),1)
+    text(img,"UNE PLANCHE POURRIT ?",16,a-.2); text(img,"ON LA REMPLACE.",36,a-V('p2','on'),ICE); text(img,f"PLANCHES NEUVES : {int(new*100)} %",190,a-V('p2','remplace'),(246,204,118),1)
 def p3(img,t,a):
     sky(img,SKY_C,130); d=ImageDraw.Draw(img); stars(d,t,a); sea(d,t,130,(20,40,90),(3,8,24),ICE)
     ship(img,t,192,150,1.05+.12*ease(a/6),1)
-    text(img,"PLUS UNE SEULE PLANCHE D'ORIGINE.",22,a-.3); text(img,"EST-CE LE MÊME BATEAU ?",46,a-3.0,ICE,3)
+    text(img,"PLUS UNE SEULE PLANCHE D'ORIGINE.",22,a-.3); text(img,"EST-CE LE MÊME BATEAU ?",46,a-V('p3','estce'),ICE,3)
 def p4(img,t,a):
     sky(img,SKY_C,126); d=ImageDraw.Draw(img); stars(d,t,a); sea(d,t,126,(20,40,90),(3,8,24),ICE)
     ship(img,t,104,146,.82,1)
-    u=clamp((a-1.5)/4)
+    u=clamp((a-V('p4','reconstruise')+.3)/2.4)
     if u>.6: ship(img,t+2,282,146,.82,0,sail=u>.92)
     d=ImageDraw.Draw(img)
     if 0<u<=.6:
@@ -119,9 +128,9 @@ def p4(img,t,a):
         for k,p in enumerate(planks(282,146,.82)):
             q=ease(u/.6*1.5-r.random()*.5); ox=r.uniform(-120,90); oy=r.uniform(-150,-40)
             if q>0: shaded(img,lambda m:m.polygon([(x+ox*(1-q),y+oy*(1-q)) for x,y in p],fill=255),WOOD_OLD,bevel=2)
-    if a<4.6: text(img,"MAIS QUELQU'UN A GARDÉ",18,a-.2); text(img,"LES VIEILLES PLANCHES.",40,a-1.4)
-    else: text(img,"ET IL RECONSTRUIT LE BATEAU.",28,a-4.6,ICE)
-    text(img,"LEQUEL EST LE VRAI ?",196,a-6.2,(246,204,118),3)
+    if a<V('p4','reconstruise'): text(img,"MAIS QUELQU'UN A GARDÉ",18,a-.2); text(img,"LES VIEILLES PLANCHES.",40,a-V('p4','vieilles'))
+    else: text(img,"ET IL RECONSTRUIT LE BATEAU.",28,a-V('p4','reconstruise'),ICE)
+    text(img,"LEQUEL EST LE VRAI ?",196,a-V('p4','lequel'),(246,204,118),3)
 def body(x,y):
     """Silhouette : tête, tronc, bras, jambes."""
     m=Image.new('L',(W,H),0); d=ImageDraw.Draw(m)
@@ -131,7 +140,7 @@ def body(x,y):
     return np.array(m)>0
 BODY=body(192,30); PTS=[(x,y) for y in range(30,210,4) for x in range(130,256,4) if BODY[y,x]]
 def p5(img,t,a):
-    sky(img,SKY_C,H); d=ImageDraw.Draw(img); stars(d,t,a*3); r=random.Random(5); new=clamp((a-2)/6)
+    sky(img,SKY_C,H); d=ImageDraw.Draw(img); stars(d,t,a*3); r=random.Random(5); new=clamp((a-V('p5','ton'))/(V('p5','pas')-V('p5','ton')))
     for i,(x,y) in enumerate(PTS):
         th=r.random(); ph=r.random()*6.28; fly=r.uniform(-1,1)
         x2=x+math.sin(t*3+ph)*.7; col=(64,120,214)
@@ -140,15 +149,15 @@ def p5(img,t,a):
             if e<1: d.rectangle([x+fly*90*e,y-50*e,x+fly*90*e+1,y-50*e+1],fill=(64,120,214)); col=WHITE
         d.rectangle([x2-1,y-1,x2+1,y+1],fill=col)
     text(img,"MAINTENANT, REGARDE-TOI.",14,a-.3)
-    text(img,"TON CORPS REMPLACE",90,a-2.5,WHITE,1,66); text(img,"SA MATIÈRE SANS ARRÊT.",104,a-3.2,WHITE,1,66)
-    text(img,"PAS TOUT : LA PLUPART",90,a-5.6,ICE,1,314); text(img,"DE TES NEURONES RESTENT.",104,a-6.3,ICE,1,314)
+    text(img,"TON CORPS REMPLACE",90,a-V('p5','ton'),WHITE,1,66); text(img,"SA MATIÈRE SANS ARRÊT.",104,a-V('p5','remplace'),WHITE,1,66)
+    text(img,"PAS TOUT : LA PLUPART",90,a-V('p5','pas'),ICE,1,314); text(img,"DE TES NEURONES RESTENT.",104,a-V('p5','neurones')+.5,ICE,1,314)
 def p6(img,t,a):
     sky(img,SKY_C,H); d=ImageDraw.Draw(img); stars(d,t,a*14)
     for k in range(5):
         r=((a*22+k*45)%230); d.ellipse([192-r*1.6,108-r,192+r*1.6,108+r],outline=mix((60,120,230),(5,10,28),r/230))
-    text(img,"ALORS, ES-TU",78,a-.3,WHITE,5); text(img,"ENCORE TOI ?",138,a-1.2,(246,204,118),5)
+    text(img,"ALORS, ES-TU",78,a-V('p6','alors'),WHITE,5); text(img,"ENCORE TOI ?",138,a-V('p6','encore'),(246,204,118),5)
 
-PLANS=[(p1,6),(p2,9),(p3,7),(p4,10),(p5,10.5),(p6,5)]
+PLANS=[(f,DUR(f'p{i+1}')+(2.0 if i==5 else 0)) for i,f in enumerate((p1,p2,p3,p4,p5,p6))]
 END=sum(d for _,d in PLANS); CUTS=np.cumsum([0]+[d for _,d in PLANS])
 def frame(t):
     i=min(int(np.searchsorted(CUTS,t,'right'))-1,len(PLANS)-1); fn,dur=PLANS[i]; a=float(t-CUTS[i])
@@ -172,19 +181,23 @@ def audio():
         add(k*4,sum(np.sin(2*np.pi*f*x)+.4*np.sin(2*np.pi*f*1.004*x) for f in chords[k%4])*env,.035)
     def note(f,dur=.5):
         x=np.arange(int(dur*SR))/SR; return (np.sin(2*np.pi*f*x)+.3*np.sin(4*np.pi*f*x))*np.exp(-x*9)*np.minimum(1,x*300)
-    for k,t in enumerate(np.arange(6,37,.5)): add(t,note([440,523.3,659.3,523.3,587.3,659.3,880,659.3][k%8]),.05)
-    for k in range(40): add(CUTS[1]+1.2+6.3*k/40,note(180+k*9,.18)+rng.normal(0,.5,int(.18*SR))*np.exp(-np.arange(int(.18*SR))/SR*60),.13)
+    for k,t in enumerate(np.arange(CUTS[1],CUTS[5],.5)): add(t,note([440,523.3,659.3,523.3,587.3,659.3,880,659.3][k%8]),.05)
+    for k in range(40): add(CUTS[1]+V('p2','remplace')+(DUR('p2')-V('p2','remplace')-.6)*k/40,note(180+k*9,.18)+rng.normal(0,.5,int(.18*SR))*np.exp(-np.arange(int(.18*SR))/SR*60),.13)
     def boom():
         x=np.arange(int(1.6*SR))/SR; return np.sin(2*np.pi*(70*x-12*x*x))*np.exp(-x*2.6)
-    for c in (CUTS[2]+3.0,CUTS[3]+6.2,CUTS[5]+.3,CUTS[5]+1.2): add(c,boom(),.5)
+    for c in (CUTS[2]+V('p3','estce'),CUTS[3]+V('p4','lequel'),CUTS[5]+V('p6','alors'),CUTS[5]+V('p6','encore')): add(c,boom(),.5)
     for c in CUTS[1:-1]:
         n=int(.5*SR); s=np.convolve(rng.normal(0,1,n),np.ones(24)/24,'same')*np.linspace(0,1,n)**3; add(c-.45,s,.5)
     sea_=np.convolve(rng.normal(0,1,N),np.ones(60)/60,'same')*(.6+.4*np.sin(2*np.pi*T/5.3)); sea_[int(CUTS[4]*SR):]=0; out+=sea_*.12
-    out*=np.minimum(1,(END-T)/1.0); out*=.85/np.abs(out).max()
+    out*=.85/np.abs(out).max()
+    v=np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-i','vo.flac','-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True,check=True).stdout,np.float32).astype(float)[:N]
+    v=np.pad(v,(0,N-len(v)))
+    parle=np.convolve((np.abs(v)>.02).astype(float),np.ones(SR//3)/(SR//3),'same'); duck=1-.55*np.clip(parle*4,0,1)   # la musique baisse quand la voix parle
+    out=out*.5*duck+v*.9; out*=np.minimum(1,(END-T)/1.0); out*=min(1,.95/np.abs(out).max())
     with wave.open('son.wav','wb') as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((out*32000).astype(np.int16).tobytes())
 
 if sys.argv[1]=='check':
-    ts=[3,11,14,19,25.5,31,36,40,45.5]
+    ts=[float(CUTS[i]+DUR(f'p{i+1}')*q) for i,q in ((0,.9),(1,.6),(2,.9),(3,.4),(3,.95),(4,.3),(4,.9),(5,.9),(1,.95))]
     sheet=Image.new('RGB',(1920,1080))
     for j,t in enumerate(ts): sheet.paste(frame(t).resize((640,360)),((j%3)*640,(j//3)*360))
     sheet.save('planche.jpg',quality=90)
