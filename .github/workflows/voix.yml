@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: ['script.json', '.github/workflows/voix.yml']
+permissions:
+  contents: write
 jobs:
   voix:
     runs-on: ubuntu-latest
@@ -26,3 +28,13 @@ jobs:
           path: |
             vo.wav
             meta.json
+      - name: Deposer la voix sur la branche voix-sortie
+        run: |
+          ffmpeg -y -loglevel error -i vo.wav vo.flac
+          mkdir /tmp/s && cp vo.flac meta.json /tmp/s/
+          git checkout -q --orphan voix-sortie
+          git rm -rqf .
+          cp /tmp/s/* .
+          git add -f vo.flac meta.json
+          git -c user.name=robot-youtube -c user.email=robot-youtube@users.noreply.github.com commit -qm "Voix"
+          git push -qf origin voix-sortie
