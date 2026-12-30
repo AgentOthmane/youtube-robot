@@ -1,0 +1,29 @@
+{
+ "slug": "bateau-de-thesee",
+ "scenes": [
+  [
+   "p1",
+   "Athènes garde un bateau. Celui du héros Thésée."
+  ],
+  [
+   "p2",
+   "Une planche pourrit ? On la remplace. Puis une autre. Et encore une autre."
+  ],
+  [
+   "p3",
+   "Un jour, il ne reste plus une seule planche d'origine. Est-ce encore le même bateau ?"
+  ],
+  [
+   "p4",
+   "Mais imagine que quelqu'un ait gardé les vieilles planches, et qu'il reconstruise le bateau. Lequel est le vrai ?"
+  ],
+  [
+   "p5",
+   "Maintenant, regarde-toi. Ton corps remplace sa matière sans arrêt. Pas tout : la plupart de tes neurones restent."
+  ],
+  [
+   "p6",
+   "Alors, es-tu encore toi ?"
+  ]
+ ]
+}

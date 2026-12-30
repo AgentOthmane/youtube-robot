@@ -1,0 +1,28 @@
+name: YouTube - voix
+# Fabrique seulement la voix. Rien n'est publié.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['script.json', '.github/workflows/voix.yml']
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ASR: models/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg sox
+      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q numpy sherpa-onnx qwen-tts soundfile
+      - run: mkdir -p models && curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-fr-2023-04-14.tar.bz2 | tar xj -C models
+      - run: python3 voice.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voix
+          path: |
+            vo.wav
+            meta.json
